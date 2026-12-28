@@ -1,6 +1,6 @@
 interface:
   display_name: "TheStory"
-  short_description: "10 жанров для ролика — от идеи до раскадровки"
+  short_description: "10 жанров, раскадровка и обложка для каждой серии"
   default_prompt: "Открой меню Story_mode в $thestory."
   icon_small: "assets/icon.svg"
   icon_large: "assets/icon.svg"

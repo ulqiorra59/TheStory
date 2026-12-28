@@ -65,6 +65,24 @@ details[open] summary:after{content:'−'}
 #result{font-size:15px;min-height:164px}
 #out{padding-top:2px}
 #out .row{flex-wrap:wrap}
+#covers{display:grid;grid-template-columns:minmax(0,1.25fr) repeat(2,minmax(0,1fr));gap:7px}
+#covers button{position:relative;padding:4px 4px 9px;font-size:clamp(11px,2.95vw,12px);font-weight:500;letter-spacing:-.25px}
+#covers button[aria-pressed=true]{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+#covers button[aria-pressed=true]:after{content:"✓";background:var(--red);position:absolute;right:8px;top:8px;color:#141416;border-radius:50%;width:19px;line-height:19px;font-weight:750}
+.swatch{display:block;width:100%;height:88px;overflow:hidden;position:relative;border-radius:8px;margin-bottom:8px;background:#101014}
+.swatch svg{width:100%;height:100%;display:block}
+.minimal svg{transform:scale(.6);filter:grayscale(1);clip-path:circle(43% at 50% 50%)}
+.film svg{filter:contrast(1.2) saturate(.88)}
+.film:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 36%,#100c1980)}
+.comic svg{filter:saturate(2) contrast(1.65);transform:rotate(-12deg) scale(1.3)}
+.comic:after{content:"";position:absolute;inset:0;background:radial-gradient(#19132388 .8px,transparent 1px) 0 0/4px 4px}
+#issue{display:flex;gap:10px;margin:12px 0;align-items:flex-end}
+#issue label:first-child{flex:1;min-width:0}
+#partBox{width:27%}
+#caption{margin-top:12px;text-align:center;overflow-wrap:anywhere;padding:12px;background:var(--paper);border-radius:12px}
+#caption strong{display:block;font-size:19px;letter-spacing:-.4px}
+#caption small{color:var(--red)}
+#caption small:empty{display:none}
 #trackNote{display:block;margin-top:5px}
 @media(max-width:780px){
 header,main{max-width:550px;padding-inline:18px}
@@ -77,6 +95,12 @@ section{position:static;margin-bottom:21px}
 #use{padding:8px 12px;min-height:44px}
 #genres button{padding:8px 12px;min-height:44px}
 form{gap:16px}
+}
+@media(max-width:380px){
+#covers{grid-template-columns:1fr}
+#covers button{display:flex;align-items:center;gap:14px;padding:4px;font-size:14px}
+#covers button[aria-pressed=true]:after{top:calc(50% - 10px);right:13px}
+.swatch{width:68px;height:46px;margin:0}
 }
 @media(max-width:365px){
 header,main{padding-inline:12px}
@@ -96,7 +120,7 @@ header,main{padding-inline:12px}
 <div class="meta"><span id="num"></span><span>9:16</span></div>
 <div class="copy" aria-live="polite"><h1 id="title"></h1><p id="example"></p>
 <div class="row"><button id="use" type="button">Взять идею</button><button type="button" class="plain" id="next">Ещё пример ↻</button></div>
-</div></section>
+</div></div></section>
 <form id="studio">
 <fieldset><legend>Жанр</legend><div id="genres"></div></fieldset>
 <div>
@@ -110,6 +134,19 @@ header,main{padding-inline:12px}
 <div class="row"><label for="script">Сценарий</label>
 <select id="script" class="compact"><option value="auto">Придумать</option><option value="own">Мой текст</option><option value="improve">Улучшить мой</option></select></div>
 <label hidden id="sourceBox">Текст сценария<textarea id="source" rows="6" disabled required placeholder="Вставь текст и реплики"></textarea></label>
+<fieldset><legend>Обложка видео</legend>
+<div id="covers"></div>
+<div id="issue">
+<label>Выпуск<select id="episode">
+<option value="auto">Авто по сюжету</option><option value="part">Номер части</option>
+<option value="final">Финальная часть</option><option value="single">Отдельный ролик</option>
+</select></label>
+<label id="partBox" hidden>Часть<input id="part" type="number" inputmode="numeric" min="1" step="1" value="1" disabled required></label>
+</div>
+<label>Название<input id="series" placeholder="Из выбранной истории" autocomplete="off"></label>
+<div id="caption" aria-live="polite"><strong id="coverTitle"></strong><small id="coverPart"></small></div>
+<p class="hint">Картинка для обложки появится вместе с видео</p>
+</fieldset>
 <details id="details"><summary>Звук и субтитры</summary>
 <div id="settings">
 <div class="inline">
@@ -144,6 +181,30 @@ const genres = [
  ["Психологический","#b695f7","Слепок","На каждом семейном снимке герой стоит за камерой. Кто тогда на его месте?","Повтор","Два человека помнят один разговор дословно, но каждый считает последнюю фразу своей."]
 ];
 const lengths=["15–30 с","30–60 с","60–90 с","2–3 мин","Своя"];
+const covers=["Минималистично","Кинопостер","Комикс"];
+let cover=0;
+function partLabel(){
+ const number=el("part");
+ switch(el("episode").value){
+  case "part":return number.validity.valid?number.valueAsNumber+" часть":"";
+  case "final":return "Финальная часть";
+  default:return "";
+ }
+}
+function exampleTitle(){
+ const idea=el("idea").value.trim();
+ if(!idea)return "";
+ for(const item of genres){
+  if(item[3]===idea)return item[2];
+  if(item[5]===idea)return item[4];
+ }
+ return "";
+}
+function coverPreview(){
+ toggle("partBox","part",el("episode").value==="part");
+ el("coverTitle").textContent=el("series").value.trim()||exampleTitle()||"Название истории";
+ el("coverPart").textContent=partLabel();
+}
 let g=0, duration=2, variant=0, revision=0;
 function invalidate(){
  revision++;
@@ -167,6 +228,7 @@ function toggle(box,field,active){
  el(field).disabled=!active;
 }
 function controls(){
+ coverPreview();
  const own=el("script").value!=="auto";
  toggle("customBox","seconds",duration===4);
  toggle("sourceBox","source",own);
@@ -182,7 +244,7 @@ function paint(){
  el("title").textContent=item[pos];
  el("example").textContent=item[pos+1];
  draw(item[1]);
- press("genres",g); press("lengths",duration); controls();
+ press("covers",cover); press("genres",g); press("lengths",duration); controls();
 }
 function draw(tint){
  const night="#18171f", edge="#242426";
@@ -207,10 +269,18 @@ function draw(tint){
   '<path d="M117 105Q240-15 363 105Q240 230 117 105" fill="#ebdfef"/>'+moon(240,105,53,night)+moon(240,105,33,tint)+figure(240,134,1.23)
  ];
  el("art").innerHTML='<defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#171621"/><stop offset=".76" stop-color="'+tint+'"/></linearGradient><linearGradient id="fog" x2="0" y2="1"><stop stop-color="'+edge+'" stop-opacity="0"/><stop offset="1" stop-color="'+edge+'"/></linearGradient></defs>'+
- rect(0,0,480,245,"url(#sky)")+moon(240,110,83,tint)+moon(240,110,71,lit)+
+ '<g id="sample">'+rect(0,0,480,245,"url(#sky)")+moon(240,110,83,tint)+moon(240,110,71,lit)+
  '<g fill="#15151c" opacity=".58">'+skyline(0,174,31,16)+'</g>'+rect(0,174,480,71,night)+
- '<g fill="'+night+'">'+motifs[g]+'</g>'+rect(0,165,480,80,"url(#fog)");
+ '<g fill="'+night+'">'+motifs[g]+'</g>'+rect(0,165,480,80,"url(#fog)")+'</g>';
 }
+buttons("covers",covers,i=>{cover=i});
+[...el("covers").children].forEach((button,i)=>{
+ const swatch=document.createElement("span");
+ swatch.className="swatch "+["minimal","film","comic"][i];
+ swatch.setAttribute("aria-hidden","true");
+ swatch.innerHTML='<svg viewBox="0 0 480 245" preserveAspectRatio="xMidYMid slice"><use href="#sample"/></svg>';
+ button.prepend(swatch);
+});
 buttons("genres",genres.map(m=>m[0]),i=>{
  if(i!==g && [genres[g][3],genres[g][5]].includes(el("idea").value))el("idea").value="";
  g=i;variant=0;
@@ -220,14 +290,14 @@ el("next").onclick=()=>{variant=1-variant;paint()};
 el("use").onclick=()=>{
  if(el("idea").value.trim()&&!genres.flat().includes(el("idea").value)&&!confirm("Заменить свою идею примером?"))return;
  el("idea").value=el("example").textContent;
- el("idea").focus();invalidate();
+ el("idea").focus();invalidate();coverPreview();
 };
 el("studio").oninput=e=>{e.target.setCustomValidity?.("");invalidate();controls()};
 el("studio").onchange=e=>{if(e.target.tagName==="SELECT"){invalidate();controls()}};
 el("reset").onclick=()=>{
- if([el("idea"),el("source"),el("style")].some(f=>f.value.trim())&&!confirm("Удалить введённый текст и сбросить настройки?"))return;
+ if([el("idea"),el("source"),el("style"),el("series")].some(f=>f.value.trim())&&!confirm("Удалить введённый текст и сбросить настройки?"))return;
  el("studio").reset();el("details").open=false;
- g=variant=0;duration=2;invalidate();paint();
+ cover=g=variant=0;duration=2;invalidate();paint();
 };
 function command(){
  const own=el("script").value, music=el("music"), idea=el("idea").value.trim();
@@ -235,8 +305,12 @@ function command(){
  const track=music.selectedIndex===2?"оригинальная, "+el("style").value.trim():music.value;
  const lines=["Story_mode "+(g+1)+" · "+genres[g][0]+" · "+len+" · 9:16",
  "Музыка — "+track+". Голос — "+el("voice").value+". Субтитры — "+el("subs").value+"."];
+ const issue=partLabel()||(el("episode").value==="single"?"Отдельный ролик":"Авто");
+ lines.push("Стиль обложки — "+covers[cover], "Выпуск — "+issue);
+ const title=el("series").value.trim()||exampleTitle();
+ if(title)lines.push("Название — "+title);
  if(idea)lines.push("Идея — "+idea);
- if(own==="auto")lines.push("Предложи три разных варианта сюжета.");
+ if(own==="auto")lines.push(["part","final"].includes(el("episode").value)?"Предложи три варианта сюжета этого выпуска с учётом предыдущих частей.":"Предложи три разных варианта сюжета.");
  else lines.push(own==="own"?"Сделай раскадровку. Сохрани текст дословно.":"Улучши мой сценарий и сделай раскадровку.", "Исходный сценарий",el("source").value);
  return lines.join("\n");
 }
