@@ -1,14 +1,9 @@
 interface:
-  display_name: TheStory
-  short_description: Сценарии коротких роликов с раскадровкой и озвучкой
-  default_prompt: Используй $thestory, мод 3, придумай романтический ролик на 60 секунд
-    с неожиданной развязкой.
-  icon_small: assets/icon.svg
-  icon_large: assets/icon.svg
+  display_name: "TheStory"
+  short_description: "10 жанров для ролика — от идеи до раскадровки"
+  default_prompt: "Открой меню Story_mode в $thestory."
+  icon_small: "assets/icon.svg"
+  icon_large: "assets/icon.svg"
 policy:
-  products:
-  - chatgpt
-  - codex
-  - api
-  - atlas
+  products: ["chatgpt", "codex", "api", "atlas"]
   allow_implicit_invocation: true
